@@ -42,6 +42,7 @@ Project/
 │   └── train_hf_peft.py           # Thí nghiệm thực tế DistilBERT (Full vs LoRA r=4, 16)
 ├── tests/
 │   └── test_lora_layer.py         # Unit tests kiểm chứng LoRALinear & toán học tham số
+├── main.py                        # Điểm vào thống nhất chạy trọn gói toàn bộ dự án
 ├── overall.md                     # Tài liệu đặc tả tổng quan ban đầu
 ├── pyproject.toml                 # Khai báo cấu hình dự án & thư viện chuẩn uv (PEP 621)
 ├── uv.lock                        # Khóa phiên bản thư viện đảm bảo tái lập 100% giữa các máy
@@ -74,13 +75,24 @@ uv sync
 ```
 - **Cấu hình trên PyCharm:** Vào `Settings` $\rightarrow$ `Project` $\rightarrow$ `Python Interpreter` $\rightarrow$ `Add Interpreter` $\rightarrow$ `Existing` và trỏ tới `.venv\Scripts\python.exe` (hoặc chọn trực tiếp kiểu môi trường **uv** trên PyCharm bản mới).
 
-### Bước 2: Chạy Unit Tests kiểm chứng hệ thống
+### Bước 2: Chạy trọn gói toàn bộ dự án bằng 1 lệnh duy nhất (`main.py`)
+Bấm trực tiếp nút **Run (`Play`)** trên file `main.py` trong PyCharm, hoặc chạy lệnh:
 ```powershell
-uv run python -m unittest discover -s tests -v
+# Chạy trọn gói: Unit Tests + 6 module thực nghiệm + xuất đủ 5 biểu đồ & 4 file JSON (~15-20s)
+uv run python main.py
+
+# Tùy chọn chạy nhanh chỉ phần toán học & PyTorch thuần (~2s, bỏ qua DistilBERT)
+uv run python main.py --skip-hf
+
+# Tùy chọn huấn luyện DistilBERT trên tập GLUE/SST-2 online lớn hơn (500 train / 200 eval)
+uv run python main.py --full-hf
 ```
 
-### Bước 3: Chạy các module thực nghiệm theo thứ tự
+### Bước 3: (Tùy chọn) Chạy lẻ từng phần hoặc kiểm thử riêng
 ```powershell
+# Chỉ chạy Unit Tests
+uv run python -m unittest discover -s tests -v
+
 # 1. Tính toán tham số 1024x1024, phân rã VRAM 7B & xuất biểu đồ
 uv run python src/calculate_parameters.py
 
