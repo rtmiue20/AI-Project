@@ -20,7 +20,9 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Keep project deliverables & outputs tracked
+# Keep project deliverables, uv lockfile & outputs tracked
+!pyproject.toml
+!uv.lock
 !figures/
 !figures/*.png
 !reports/

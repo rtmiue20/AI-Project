@@ -1,7 +1,7 @@
 # ĐỀ TÀI S08: LoRA & QLoRA — TINH CHỈNH MÔ HÌNH LỚN HIỆU QUẢ VỀ SỐ LƯỢNG THAM SỐ
 
 > **Học phần:** Trí tuệ Nhân tạo (*Artificial Intelligence*) — Đại học Kinh tế TP. Hồ Chí Minh (UEH)  
-> **Quy mô nhóm:** 03 thành viên | **Môi trường:** PyCharm + Python 3.10+ + PyTorch + Hugging Face PEFT
+> **Quy mô nhóm:** 03 thành viên | **Môi trường:** PyCharm + `uv` (Python 3.10+) + PyTorch + Hugging Face PEFT
 
 ---
 
@@ -43,7 +43,8 @@ Project/
 ├── tests/
 │   └── test_lora_layer.py         # Unit tests kiểm chứng LoRALinear & toán học tham số
 ├── overall.md                     # Tài liệu đặc tả tổng quan ban đầu
-├── requirements.txt               # Danh sách thư viện Python
+├── pyproject.toml                 # Khai báo cấu hình dự án & thư viện chuẩn uv (PEP 621)
+├── uv.lock                        # Khóa phiên bản thư viện đảm bảo tái lập 100% giữa các máy
 └── README.md                      # Tài liệu hướng dẫn này
 ```
 
@@ -61,43 +62,46 @@ Project/
 
 ## 4. Hướng dẫn cài đặt & thực thi trên PyCharm (Windows)
 
-### Bước 1: Tạo môi trường ảo và cài thư viện
-Mở Terminal trong PyCharm (PowerShell):
+### Bước 1: Đồng bộ môi trường với `uv` (Khuyên dùng)
+Dự án sử dụng trình quản lý gói hiện đại **[uv](https://docs.astral.sh/uv/)** giúp cài đặt nhanh và khóa phiên bản đồng nhất cho cả nhóm qua `uv.lock` (vẫn tự động tạo thư mục `.venv` tương thích hoàn toàn với PyCharm):
+
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+# (Nếu máy chưa cài uv, chạy 1 lần lệnh sau trong PowerShell)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+
+# Tự động tạo .venv và cài đặt toàn bộ thư viện đúng phiên bản trong uv.lock
+uv sync
 ```
-*(Nếu máy có GPU NVIDIA hỗ trợ CUDA 11.8, cài PyTorch bản CUDA trước: `pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118`)*
+- **Cấu hình trên PyCharm:** Vào `Settings` $\rightarrow$ `Project` $\rightarrow$ `Python Interpreter` $\rightarrow$ `Add Interpreter` $\rightarrow$ `Existing` và trỏ tới `.venv\Scripts\python.exe` (hoặc chọn trực tiếp kiểu môi trường **uv** trên PyCharm bản mới).
 
 ### Bước 2: Chạy Unit Tests kiểm chứng hệ thống
 ```powershell
-python -m unittest discover -s tests -v
+uv run python -m unittest discover -s tests -v
 ```
 
 ### Bước 3: Chạy các module thực nghiệm theo thứ tự
 ```powershell
 # 1. Tính toán tham số 1024x1024, phân rã VRAM 7B & xuất biểu đồ
-python src/calculate_parameters.py
+uv run python src/calculate_parameters.py
 
 # 2. Kiểm thử tự động LoRALinear (torch.allclose(y_1, y_2, atol=1e-5))
-python src/lora_layer.py
+uv run python src/lora_layer.py
 
 # 3. Xuất sơ đồ kiến trúc LoRA
-python src/plot_architecture.py
+uv run python src/plot_architecture.py
 
 # 4. Thí nghiệm hội tụ bài toán mô phỏng hạng nội tại r*=8
-python src/train_synthetic.py
+uv run python src/train_synthetic.py
 
 # 5. Mô phỏng lượng tử hóa NF4 4-bit + Double Quantization
-python src/qlora_demo.py
+uv run python src/qlora_demo.py
 
 # 6. Huấn luyện DistilBERT trên dữ liệu SST-2 mẫu (chạy nhanh, không phụ thuộc tải dataset)
-python src/train_hf_peft.py --quick --offline
+uv run python src/train_hf_peft.py --quick --offline
 ```
 Để chạy tập dữ liệu SST-2 đầy đủ hơn khi có kết nối mạng ổn định:
 ```powershell
-python src/train_hf_peft.py --epochs 3 --max-train-samples 500 --max-eval-samples 200
+uv run python src/train_hf_peft.py --epochs 3 --max-train-samples 500 --max-eval-samples 200
 ```
 
 ---
