@@ -1,5 +1,22 @@
 {
+  "int4_uniform": {
+    "quant_type": "INT4_UNIFORM",
+    "shape": [
+      1024,
+      1024
+    ],
+    "num_params": 1048576,
+    "blocksize": 64,
+    "double_quant": false,
+    "bits_per_param": 4.5,
+    "compression_vs_fp16": 3.56,
+    "compression_vs_fp32": 7.11,
+    "mse": 4.032780452689622e-06,
+    "rmse": 0.0020081783916499106,
+    "cosine_similarity": 0.995015
+  },
   "nf4_single_quant": {
+    "quant_type": "NF4_SINGLE_QUANT",
     "shape": [
       1024,
       1024
@@ -15,6 +32,7 @@
     "cosine_similarity": 0.995775
   },
   "nf4_double_quant": {
+    "quant_type": "NF4_DOUBLE_QUANT",
     "shape": [
       1024,
       1024
@@ -25,11 +43,13 @@
     "bits_per_param": 4.127,
     "compression_vs_fp16": 3.88,
     "compression_vs_fp32": 7.75,
-    "mse": 3.389136509213131e-06,
-    "rmse": 0.0018409607571083994,
-    "cosine_similarity": 0.995772
+    "mse": 3.3903447729244363e-06,
+    "rmse": 0.0018412888890460498,
+    "cosine_similarity": 0.99577
   },
+  "nf4_vs_int4_rmse_reduction_pct": 8.33,
   "double_quant_savings_bpp": 0.373,
+  "recommended_target_modules": "all-linear",
   "hardware_environment": {
     "cuda_available": false,
     "bitsandbytes_available": false,

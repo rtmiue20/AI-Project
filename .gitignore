@@ -16,9 +16,10 @@ hf_cache/
 runs/
 logs/
 
-# OS files
+# OS & Office temporary lock files
 .DS_Store
 Thumbs.db
+~$*
 
 # Keep project deliverables, uv lockfile & outputs tracked
 !pyproject.toml

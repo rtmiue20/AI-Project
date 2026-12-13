@@ -201,7 +201,7 @@ def plot_vram_breakdown(
         optim,
         width,
         bottom=weights + grads,
-        label="Trạng thái AdamW (FP32 m_t, v_t)",
+        label=r"Trạng thái AdamW (FP32 $m_t, v_t$)",
         color="#EE6C4D",
     )
     ax.bar(
@@ -213,18 +213,43 @@ def plot_vram_breakdown(
         color="#F4A261",
     )
 
+    ax.axhline(24, color="#2A9D8F", linestyle="--", linewidth=1.3, zorder=2, label="Ngưỡng GPU 24 GB (RTX 3090/4090)")
+    ax.axhline(80, color="#B5179E", linestyle=":", linewidth=1.3, zorder=2, label="Ngưỡng GPU 80 GB (A100)")
+
     totals = weights + grads + optim + acts
     for idx, (tot, row) in enumerate(zip(totals, vram_rows)):
         saved = row["vram_saved_vs_full_pct"]
-        text = f"{tot:.2f} GB" if saved == 0 else f"{tot:.2f} GB\n(-{saved:.1f}%)"
-        ax.text(idx, tot + 1.8, text, ha="center", va="bottom", fontweight="bold", fontsize=10)
-
-    ax.axhline(24, color="#2A9D8F", linestyle="--", linewidth=1.2, label="Ngưỡng GPU 24 GB (RTX 3090/4090)")
-    ax.axhline(80, color="#B5179E", linestyle=":", linewidth=1.2, label="Ngưỡng GPU 80 GB (A100)")
+        text = f"{tot:.2f} GB" if saved == 0 else f"{tot:.2f} GB\n(-{saved:.2f}%)"
+        # Avoid colliding with the 24 GB reference line on bars close to 24 GB (e.g., LoRA 20.42 GB)
+        if 18.0 <= tot <= 24.5:
+            ax.annotate(
+                text,
+                xy=(idx, tot + 0.4),
+                xytext=(idx, 26.8),
+                ha="center",
+                va="bottom",
+                fontweight="bold",
+                fontsize=9.8,
+                color="#111827",
+                arrowprops={"arrowstyle": "-", "color": "#6B7280", "lw": 1.0},
+                zorder=5,
+            )
+        else:
+            ax.text(
+                idx,
+                tot + 1.8,
+                text,
+                ha="center",
+                va="bottom",
+                fontweight="bold",
+                fontsize=9.8,
+                color="#111827",
+                zorder=5,
+            )
 
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=10)
-    ax.set_ylim(0, 105)
+    ax.set_ylim(0, 106)
     ax.set_ylabel("Ước lượng bộ nhớ VRAM (GB)", fontweight="bold")
     ax.set_title(
         "Phân rã VRAM lý thuyết cho mô hình 7B: Vì sao giảm 99% tham số ≠ giảm 99% VRAM",

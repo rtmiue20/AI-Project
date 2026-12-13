@@ -171,7 +171,7 @@ def plot_convergence(results: Dict[str, Any], output_path: Path) -> None:
         pad=12,
     )
     ax.grid(True, which="both", linestyle="--", alpha=0.4)
-    ax.legend(loc="upper right", fontsize=9.2, frameon=True)
+    ax.legend(loc="lower left", fontsize=9.2, frameon=True, framealpha=0.92)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 

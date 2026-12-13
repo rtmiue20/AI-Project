@@ -20,23 +20,30 @@ Dự án nghiên cứu, hiện thực hóa từ gốc bằng PyTorch và đánh 
 ```text
 Project/
 ├── data/
-│   └── sst2_sample.csv            # Tập dữ liệu mẫu SST-2 cân bằng 120 câu (60 pos / 60 neg)
+│   └── sst2_sample.csv            # Tập mẫu mô phỏng theo cấu trúc SST-2 (120 câu dự phòng offline)
 ├── figures/                       # Biểu đồ 300 DPI phục vụ Báo cáo & Slide
 │   ├── lora_architecture.png      # Sơ đồ kiến trúc W_0 + (alpha/r) * BA & Merge
+│   ├── lora_vs_qlora.png          # Sơ đồ đối chiếu luồng tính toán LoRA vs QLoRA
 │   ├── params_comparison.png      # So sánh tham số lớp 1024x1024 (r=4, 8, 16)
 │   ├── vram_breakdown.png         # Phân rã VRAM 7B: Full FT vs LoRA vs QLoRA
 │   ├── loss_convergence.png       # Hội tụ hàm mất mát bài toán mô phỏng
 │   └── hf_peft_convergence.png    # Kết quả huấn luyện thực tế DistilBERT PEFT
 ├── reports/
-│   └── BaoCao_Nhom_S08.md         # Báo cáo nghiên cứu chuẩn IMRaD (6–10 trang A4)
+│   ├── BaoCao_Nhom_S08.docx       # Bản Word hoàn chỉnh (Bìa UEH + trang i–iii + 8 trang nội dung A4 + 2 trang TLTK & Phụ lục)
+│   ├── BaoCao_Nhom_S08.pdf        # Bản PDF sẵn sàng nộp bài (14 trang tổng, đúng chuẩn 6–10 trang nội dung S08)
+│   ├── N7_BaoCao_S08.docx         # Bản đồng bộ của BaoCao_Nhom_S08.docx
+│   ├── N7_BaoCao_S08.pdf          # Bản đồng bộ của BaoCao_Nhom_S08.pdf
+│   └── BaoCao_Nhom_S08.md         # Bản nguồn Markdown của Báo cáo nghiên cứu chuẩn IMRaD
 ├── results/                       # File JSON lưu log số liệu đo đạc thực nghiệm
 ├── slides/
-│   └── Slide_Nhom_S08.md          # Kịch bản 10 slide thuyết trình & ngân hàng Q&A
+│   ├── Slide_Nhom_S08.md          # Kịch bản 12 slide thuyết trình & ngân hàng 11 câu Q&A
+│   ├── Slide_Nhom_S08.pptx        # Bộ slide PowerPoint 16:9 (12 trang chiếu) có chèn đủ 6 hình
+│   └── Slide_Nhom_S08.pdf         # Bản PDF trình chiếu sẵn sàng nộp bài
 ├── src/
 │   ├── __init__.py
 │   ├── calculate_parameters.py    # Tính bảng tham số 1024x1024 & phân rã VRAM 7B
 │   ├── lora_layer.py              # Cài đặt LoRALinear bằng PyTorch thuần + self-check
-│   ├── plot_architecture.py       # Vẽ sơ đồ kiến trúc LoRA bằng matplotlib
+│   ├── plot_architecture.py       # Vẽ sơ đồ kiến trúc LoRA & đối chiếu LoRA vs QLoRA
 │   ├── qlora_demo.py              # Mô phỏng NF4 + Double Quant & cấu hình HF QLoRA
 │   ├── train_synthetic.py         # Thí nghiệm mô phỏng hạng nội tại r*=8
 │   └── train_hf_peft.py           # Thí nghiệm thực tế DistilBERT (Full vs LoRA r=4, 16)
@@ -78,14 +85,14 @@ uv sync
 ### Bước 2: Chạy trọn gói toàn bộ dự án bằng 1 lệnh duy nhất (`main.py`)
 Bấm trực tiếp nút **Run (`Play`)** trên file `main.py` trong PyCharm, hoặc chạy lệnh:
 ```powershell
-# Chạy trọn gói: Unit Tests + 6 module thực nghiệm + xuất đủ 5 biểu đồ & 4 file JSON (~15-20s)
+# Tái lập đúng bộ số liệu chính thức trong Báo cáo & Slide trên GLUE/SST-2 gốc (500 train / 200 eval, 3 epochs)
+uv run python main.py --full-hf
+
+# Chạy nhanh chế độ offline (dùng tập mẫu mô phỏng data/sst2_sample.csv, ~20s)
 uv run python main.py
 
-# Tùy chọn chạy nhanh chỉ phần toán học & PyTorch thuần (~2s, bỏ qua DistilBERT)
+# Tùy chọn chạy siêu nhanh chỉ phần toán học & PyTorch thuần (~2s, bỏ qua DistilBERT)
 uv run python main.py --skip-hf
-
-# Tùy chọn huấn luyện DistilBERT trên tập GLUE/SST-2 online lớn hơn (500 train / 200 eval)
-uv run python main.py --full-hf
 ```
 
 ### Bước 3: (Tùy chọn) Chạy lẻ từng phần hoặc kiểm thử riêng
@@ -121,4 +128,4 @@ uv run python src/train_hf_peft.py --epochs 3 --max-train-samples 500 --max-eval
 ## 5. Lưu ý kỹ thuật về QLoRA trên Windows
 Thư viện `bitsandbytes` dùng nhân CUDA đặc thù tối ưu cho **Linux / Google Colab**. Khi chạy cục bộ trên Windows/CPU:
 - Module `src/qlora_demo.py` tự động kích hoạt chế độ mô phỏng chuẩn xác thuật toán lượng tử hóa **NF4 (16 mức phân vị Gauss)** và **Double Quantization** bằng PyTorch thuần để đo lường sai số MSE/Cosine Similarity và tỷ lệ nén bit/tham số.
-- Hàm `build_qlora_peft_config()` trong `src/qlora_demo.py` cung cấp sẵn cấu hình `BitsAndBytesConfig` (`load_in_4bit=True`, `bnb_4bit_quant_type="nf4"`, `bnb_4bit_use_double_quant=True`) để chạy trực tiếp nếu nhóm chuyển sang Google Colab có GPU T4/A100.
+- Hàm `build_qlora_peft_config()` trong `src/qlora_demo.py` cung cấp sẵn cấu hình `BitsAndBytesConfig` (`load_in_4bit=True`, `bnb_4bit_quant_type="nf4"`, `bnb_4bit_use_double_quant=True`) kết hợp `LoraConfig(target_modules="all-linear")` theo khuyến nghị của Dettmers et al. (2023) để chạy trực tiếp nếu nhóm chuyển sang Google Colab có GPU T4/A100.

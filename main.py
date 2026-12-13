@@ -112,7 +112,7 @@ def main() -> None:
                 lora_layer.verify_lora_layer,
             ),
             (
-                "Bước 3: Vẽ sơ đồ kiến trúc LoRA (W_0 + alpha/r * BA)",
+                "Bước 3: Vẽ sơ đồ kiến trúc LoRA & So sánh LoRA vs QLoRA",
                 plot_architecture.main,
             ),
             (
