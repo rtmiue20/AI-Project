@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LoRA &amp; QLoRA Interactive Demo — Đề tài S08 (UEH)</title>
+  <style>
+    :root {
+      --navy: #0f294a;
+      --navy-2: #1e3a5f;
+      --teal: #0d9488;
+      --teal-soft: #e6f7f5;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --code-bg: #0f172a;
+      --code-fg: #5eead4;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 41, 74, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    /* Hero Header */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      padding: 26px 20px 22px;
+      border-bottom: 4px solid var(--teal);
+    }
+    .hero-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(13, 148, 136, 0.25);
+      border: 1px solid rgba(94, 234, 212, 0.5);
+      color: #99f6e4;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.4rem, 2.6vw, 2rem);
+      line-height: 1.25;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      max-width: 78ch;
+      font-size: 14.5px;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 820px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      color: var(--ink);
+    }
+    .tab-btn:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(15, 41, 74, 0.18);
+    }
+    .tab-num {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 2px;
+    }
+    .tab-btn[aria-selected="true"] .tab-num { color: #5eead4; }
+    .tab-title { font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+
+    /* Cards & Grids */
+    .panel[hidden] { display: none !important; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: var(--navy);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--navy);
+    }
+    .sub {
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-size: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 14px;
+      border-left: 4px solid var(--teal);
+      background: var(--teal-soft);
+    }
+    .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+    .callout.red { border-left-color: var(--red); background: var(--red-soft); }
+    .callout.blue { border-left-color: var(--blue); background: var(--blue-soft); }
+
+    /* Code box */
+    .codebox {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    /* Controls & Buttons */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .btn {
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--teal); }
+    .btn.active, .btn.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+    .btn.navy {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .slider-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 90px;
+      gap: 10px;
+      align-items: center;
+      margin: 8px 0;
+      font-size: 14px;
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+    .slider-val {
+      text-align: right;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Progress / Metric Bars */
+    .bar-wrap { margin: 8px 0 12px; }
+    .bar-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      height: 18px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Status Pill */
+    .status-box {
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .status-ok { background: var(--green-soft); color: var(--green); border: 1.5px solid #86efac; }
+    .status-bad { background: var(--red-soft); color: var(--red); border: 1.5px solid #fca5a5; }
+
+    /* Scale Strip */
+    .scale-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 780px) {
+      .scale-strip { grid-template-columns: 1fr 1fr; }
+    }
+    .scale-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .scale-item .big { font-size: 16px; font-weight: 800; color: var(--navy); }
+    .scale-item .lbl { font-size: 12px; color: var(--muted); }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      background: var(--navy);
+      color: #fff;
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 600;
+    }
+    td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+    tr.hl td { background: var(--teal-soft); font-weight: 700; }
+
+    /* Pill KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .v { font-size: 20px; font-weight: 800; color: var(--teal); }
+    .kpi .k { font-size: 12.5px; color: var(--muted); }
+
+    svg { width: 100%; height: auto; display: block; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 22px;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <span class="badge">ĐỀ TÀI S08 • TRÍ TUỆ NHÂN TẠO (UEH) • BẢN DEMO TRỰC QUAN V2</span>
+      <h1>LoRA &amp; QLoRA — Hiểu từ gốc đến ứng dụng AI Local</h1>
+      <p>
+        Đi theo đúng 5 bước dễ hiểu nhất: <b>Trọng số ML là gì</b> → <b>Vì sao LLM làm quá tải GPU doanh nghiệp</b> →
+        <b>LoRA &amp; QLoRA tối ưu ra sao</b> → <b>Kết quả thực nghiệm</b> → <b>Demo Namecard với Qwen2.5-3B Local</b>.
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <!-- 5 TABS -->
+    <nav class="tabs" role="tablist" id="mainTabs">
+      <button class="tab-btn" role="tab" data-tab="t1" aria-selected="true">
+        <span class="tab-num">Phần 1</span>
+        <span class="tab-title">Trọng số: Code vs. ML</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="t2" aria-selected="false">
+        <span class="tab-num">Phần 2</span>
+        <span class="tab-title">Nút thắt VRAM &amp; GPU</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="t3" aria-selected="false">
+        <span class="tab-num">Phần 3</span>
+        <span class="tab-title">Cơ chế LoRA &amp; QLoRA</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="t4" aria-selected="false">
+        <span class="tab-num">Phần 4</span>
+        <span class="tab-title">Thực nghiệm Nhóm S08</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="t5" aria-selected="false">
+        <span class="tab-num">Phần 5</span>
+        <span class="tab-title">Demo Namecard Local</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: PARAMETER CODE VS ML ==================== -->
+    <section id="t1" class="panel">
+      <div class="card">
+        <h2>1. Phân biệt "Tham số" trong Code thường vs. "Trọng số" trong Machine Learning</h2>
+        <p class="sub">Cùng gọi là "tham số" nhưng là 2 thứ hoàn toàn khác nhau. Hãy thử kéo điểm của sinh viên Na bên dưới!</p>
+
+        <div class="grid-2">
+          <!-- Regular Code -->
+          <div style="border:1px solid var(--border); border-radius:12px; padding:14px;">
+            <h3>Code bình thường (Con người tự gõ công thức)</h3>
+            <div class="codebox">def calPoint(a, b, c, d):
+    return 0.1*a + 0.2*b + 0.2*c + 0.5*d</div>
+            <ul style="padding-left:18px; margin:10px 0 0; font-size:13.5px;">
+              <li><b>a, b, c, d</b> là <b>Dữ liệu đầu vào (Input / Features)</b> — không phải "7 tỷ tham số" của AI.</li>
+              <li><b>0.1, 0.2, 0.2, 0.5</b> là hệ số do <b>con người biết sẵn</b> và viết cứng vào code.</li>
+            </ul>
+          </div>
+
+          <!-- ML Simulator -->
+          <div style="border:1.5px solid var(--teal); border-radius:12px; padding:14px; background:#f8fffe;">
+            <h3>Học máy (Máy tự tìm ra trọng số từ dữ liệu)</h3>
+            <div class="slider-row">
+              <label for="inLate">Số lần đi trễ</label>
+              <input id="inLate" type="range" min="0" max="10" value="2" />
+              <span class="slider-val" id="vLate">2 lần</span>
+            </div>
+            <div class="slider-row">
+              <label for="inStudy">Học bài giỏi (0–10)</label>
+              <input id="inStudy" type="range" min="0" max="10" value="8" />
+              <span class="slider-val" id="vStudy">8 điểm</span>
+            </div>
+            <div class="slider-row">
+              <label for="inSing">Hát hay (0–10)</label>
+              <input id="inSing" type="range" min="0" max="10" value="7" />
+              <span class="slider-val" id="vSing">7 điểm</span>
+            </div>
+
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn primary" id="btnTrainNa">Cho máy tự học trọng số</button>
+              <button class="btn" id="btnResetNa">Đặt lại (chưa học)</button>
+            </div>
+
+            <div id="naFormula" class="codebox" style="font-size:12.5px;"></div>
+            <div id="naResult" style="margin-top:8px; font-size:14px;"></div>
+          </div>
+        </div>
+
+        <div class="callout blue">
+          <b>Chốt bản chất:</b> Khi nói <b>LLM 7B hay GPT 175B</b>, đó không phải 7 tỷ biến đầu vào, mà là
+          <b>7 tỷ – 175 tỷ con số trọng số (Weights)</b> nằm bên trong hàng chục tầng ma trận của mô hình để lưu tri thức ngôn ngữ.
+        </div>
+
+        <div class="scale-strip">
+          <div class="scale-item"><div class="big">4</div><div class="lbl">Hồi quy tuyến tính</div></div>
+          <div class="scale-item"><div class="big">1 Triệu</div><div class="lbl">1 lớp Linear 1024×1024</div></div>
+          <div class="scale-item"><div class="big">67M</div><div class="lbl">DistilBERT (Nhóm S08)</div></div>
+          <div class="scale-item"><div class="big">3B – 7B</div><div class="lbl">Qwen2.5-3B / LLaMA-7B</div></div>
+          <div class="scale-item"><div class="big">175B</div><div class="lbl">GPT-3 (~350 GB gốc)</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: HARDWARE BOTTLENECK ==================== -->
+    <section id="t2" class="panel" hidden>
+      <div class="card">
+        <h2>2. Thử kiểm tra: GPU của bạn / doanh nghiệp có Fine-tune nổi LLM 7B không?</h2>
+        <p class="sub">Chọn cấu hình card đồ họa (GPU) và phương pháp tinh chỉnh để thấy rõ nút thắt VRAM.</p>
+
+        <div class="grid-2">
+          <div>
+            <h3>Bước A — Chọn GPU bạn đang có:</h3>
+            <div class="btn-row" id="gpuBtns">
+              <button class="btn active" data-gpu="12">RTX 3060 / 4070 (12 GB)</button>
+              <button class="btn" data-gpu="16">Google Colab T4 (16 GB)</button>
+              <button class="btn" data-gpu="24">RTX 4090 (24 GB)</button>
+              <button class="btn" data-gpu="80">NVIDIA A100 (80 GB)</button>
+            </div>
+          </div>
+          <div>
+            <h3>Bước B — Chọn phương pháp tinh chỉnh 7B:</h3>
+            <div class="btn-row" id="methodBtns">
+              <button class="btn active" data-m="0">Full Fine-tuning (FP16)</button>
+              <button class="btn" data-m="1">LoRA (FP16)</button>
+              <button class="btn" data-m="2">QLoRA (4-bit NF4 + DQ)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="gpuStatus" class="status-box"></div>
+        <div id="vramBreakdownBars"></div>
+
+        <div id="vramExplain" class="callout amber"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HOW LORA & QLORA WORK ==================== -->
+    <section id="t3" class="panel" hidden>
+      <div class="card">
+        <h2>3. Máy tính trực quan: LoRA giảm tham số &amp; Gộp trọng số (0 độ trễ)</h2>
+        <p class="sub">Thay đổi kích thước lớp tuyến tính và hạng phân rã <b>r</b>, rồi bấm chuyển giữa <b>Huấn luyện</b> và <b>Triển khai thực tế</b>.</p>
+
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <div class="slider-row">
+              <label for="slDim">Kích thước lớp (d × k)</label>
+              <input id="slDim" type="range" min="0" max="4" value="2" />
+              <span class="slider-val" id="outDim">1024 × 1024</span>
+            </div>
+            <div class="slider-row">
+              <label for="slRank">Hạng phân rã (r)</label>
+              <input id="slRank" type="range" min="0" max="4" value="1" />
+              <span class="slider-val" id="outRank">r = 8</span>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi"><div class="v" id="kFull">1,048,576</div><div class="k">Tham số gốc (Full FT)</div></div>
+              <div class="kpi"><div class="v" id="kLora">16,384</div><div class="k">Tham số học (LoRA)</div></div>
+              <div class="kpi"><div class="v" id="kRed">98.44%</div><div class="k">Tỷ lệ cắt giảm</div></div>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn active" id="modeTrain">Chế độ Huấn luyện (Tách nhánh A, B)</button>
+              <button class="btn" id="modeMerge">Triển khai thực tế (Gộp trọng số)</button>
+            </div>
+            <div id="loraModeNote" class="callout"></div>
+          </div>
+
+          <div style="border:1px solid var(--border); border-radius:12px; padding:12px; background:#f8fafc;">
+            <svg id="loraSvg" viewBox="0 0 320 240" role="img" aria-label="Sơ đồ LoRA"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Vì sao QLoRA nén được trọng số gốc xuống 4-bit mà không mất chất lượng?</h2>
+        <div class="grid-3">
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <h3>1. Định dạng 4-bit NF4</h3>
+            <p class="sub" style="margin:0;">Chia 16 mức theo phân phối chuẩn của trọng số mạng nơ-ron → giảm <b>8.33% sai số RMSE</b> so với INT4 chia đều.</p>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <h3>2. Double Quantization</h3>
+            <p class="sub" style="margin:0;">Nén luôn hằng số chia tỷ lệ từ FP32 → FP8, tiết kiệm thêm <b>0.373 bit/tham số</b> (nén <b>3.88×</b> so với FP16, Cosine = <b>0.9958</b>).</p>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <h3>3. Paged Optimizers</h3>
+            <p class="sub" style="margin:0;">Tự động hoán đổi bộ nhớ GPU ↔ CPU khi gặp câu dài, chống lỗi sập OOM. Đánh đổi: train chậm hơn LoRA ~39%.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXPERIMENTS & BOUNDARIES ==================== -->
+    <section id="t4" class="panel" hidden>
+      <div class="card">
+        <h2>4A. Bài học chọn Rank r (Thí nghiệm hạng nội tại thực r* = 8)</h2>
+        <p class="sub">Bấm vào từng mức Rank để thấy: chọn <b>r quá nhỏ sẽ làm tụt hiệu quả</b>, chọn <b>r đủ lớn sẽ hội tụ cực tốt</b>.</p>
+        <div id="rankBars"></div>
+      </div>
+
+      <div class="card">
+        <h2>4B. Thực nghiệm thực tế trên DistilBERT 67M (Tập chuẩn GLUE / SST-2)</h2>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Phương pháp</th>
+                <th>Tham số huấn luyện</th>
+                <th>Accuracy</th>
+                <th>F1-Score</th>
+                <th>Bộ nhớ Tensor</th>
+                <th>Thời gian train</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Full Fine-tuning</td>
+                <td>66,955,010 (100%)</td>
+                <td><b>80.0%</b></td>
+                <td>0.8039</td>
+                <td>1,021.7 MB</td>
+                <td>98.57 giây</td>
+              </tr>
+              <tr>
+                <td>LoRA (r = 4)</td>
+                <td>665,858 (0.98% | LoRA thuần 0.11%)</td>
+                <td>78.0%</td>
+                <td>0.7822</td>
+                <td><b>265.6 MB (−74.0%)</b></td>
+                <td><b>66.02 giây</b></td>
+              </tr>
+              <tr class="hl">
+                <td>LoRA (r = 16) — Tối ưu nhất</td>
+                <td>887,042 (1.31% | LoRA thuần 0.43%)</td>
+                <td><b>79.5%</b></td>
+                <td>0.7897</td>
+                <td><b>269.0 MB (−73.7%)</b></td>
+                <td><b>72.15 giây (1.37× nhanh hơn)</b></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="callout">
+            <b>Nên dùng LLM + LoRA / QLoRA khi:</b><br />
+            Dữ liệu phi cấu trúc (văn bản, Namecard, hóa đơn, hợp đồng, email, chatbot nội bộ) và cần chạy <b>100% Local bảo mật</b>.
+          </div>
+          <div class="callout red">
+            <b>KHÔNG nên dùng LoRA / LLM khi:</b><br />
+            Dữ liệu dạng bảng số Excel/SQL (dự báo doanh thu, tín dụng → dùng <b>XGBoost/LightGBM</b> tốt hơn), hoặc dạy ngôn ngữ hoàn toàn mới (domain shift cực lớn).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: NAMECARD LOCAL DEMO ==================== -->
+    <section id="t5" class="panel" hidden>
+      <div class="card">
+        <h2>5. Demo Ứng dụng Doanh nghiệp: Trích xuất Namecard Local với Qwen2.5-3B + QLoRA</h2>
+        <p class="sub">
+          Tư duy <b>Học chuyển giao (Transfer Learning)</b>: lấy model nguồn mở <b>Qwen2.5-3B</b> + fine-tune <b>QLoRA</b> với 300–1.000 mẫu namecard trên GPU 8–12 GB, rồi chạy <b>100% Local qua Ollama</b> (bảo mật dữ liệu khách hàng, 0 phí API).
+        </p>
+
+        <div class="btn-row" id="cardSamples">
+          <button class="btn active" data-s="0">Mẫu 1: Namecard Tiếng Việt chuẩn</button>
+          <button class="btn" data-s="1">Mẫu 2: OCR bị nhiễu &amp; lộn dòng</button>
+          <button class="btn" data-s="2">Mẫu 3: Song ngữ + nhiều SĐT (Hotline/Fax)</button>
+        </div>
+
+        <div class="btn-row" id="cardModes">
+          <button class="btn" data-cm="prompt">Qwen2.5-3B Prompt thường (chưa fine-tune)</button>
+          <button class="btn active" data-cm="qlora">Qwen2.5-3B + QLoRA (đã fine-tune 500 mẫu)</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <h3>Đầu vào (Text thô sau bước OCR):</h3>
+            <div id="ocrInput" class="codebox" style="color:#e2e8f0; min-height:175px;"></div>
+          </div>
+          <div>
+            <h3>Đầu ra JSON từ Qwen2.5-3B Local:</h3>
+            <div id="jsonOutput" class="codebox" style="min-height:175px;"></div>
+          </div>
+        </div>
+        <div id="demoVerdict" class="callout"></div>
+      </div>
+
+      <div class="card">
+        <h2>Hướng phát triển tương lai của hệ sinh thái LoRA</h2>
+        <div class="grid-2">
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <b>1. DoRA &amp; AdaLoRA / LoRA+</b><br />
+            <span class="sub" style="margin:0;">Tách độ lớn &amp; hướng trọng số, tự động phân bổ rank r cho tầng quan trọng để tiệm cận 100% Full Fine-tuning.</span>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <b>2. Multimodal LoRA (Qwen2.5-VL)</b><br />
+            <span class="sub" style="margin:0;">Fine-tune mô hình Vision-Language đọc thẳng ảnh Namecard/Hóa đơn, bỏ luôn bước OCR trung gian.</span>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <b>3. Multi-LoRA Serving (S-LoRA / Punica)</b><br />
+            <span class="sub" style="margin:0;">1 mô hình gốc duy nhất trên server phục vụ đồng thời nhiều adapter cho Sales, Kế toán, Pháp chế.</span>
+          </div>
+          <div style="border:1px solid var(--border); border-radius:10px; padding:12px;">
+            <b>4. Quy trình triển khai thực tế (5 bước)</b><br />
+            <span class="sub" style="margin:0;">Tải Base (Hugging Face) → Chuẩn bị 300–1000 mẫu → Train QLoRA → Gộp trọng số → Xuất GGUF chạy Ollama Local.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Đề tài S08 — Học phần Trí tuệ Nhân tạo (UEH) • Nhóm thực hiện: Minh Triều, Trọng Phúc, Phúc Vương • Chạy hoàn toàn offline trên trình duyệt.
+    </footer>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => n.toLocaleString("en-US");
+
+    /* ---------------- TAB SWITCHING ---------------- */
+    document.querySelectorAll("#mainTabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mainTabs .tab-btn").forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-selected", String(active));
+          $(b.dataset.tab).hidden = !active;
+        });
+      });
+    });
+
+    /* ---------------- TAB 1: NA STUDENT ML SIMULATOR ---------------- */
+    let wNa = [0.1, 0.1, 0.1]; // untrained initial weights
+    let naTrained = false;
+    let trainTimer = null;
+
+    function renderNa() {
+      const late = +$("inLate").value;
+      const study = +$("inStudy").value;
+      const sing = +$("inSing").value;
+      $("vLate").textContent = `${late} lần`;
+      $("vStudy").textContent = `${study} điểm`;
+      $("vSing").textContent = `${sing} điểm`;
+
+      const rawScore = 3.0 + wNa[0] * late + wNa[1] * study + wNa[2] * sing;
+      const clamped = Math.max(0, Math.min(10, rawScore));
+      const trueScore = Math.max(0, Math.min(10, 3.0 - 0.2 * late + 0.5 * study + 0.3 * sing));
+      const err = Math.abs(clamped - trueScore);
+
+      $("naFormula").textContent =
+        `Trọng số hiện tại: w = [${wNa[0].toFixed(2)}, ${wNa[1].toFixed(2)}, ${wNa[2].toFixed(2)}]\n` +
+        `Điểm = 3.0 + (${wNa[0].toFixed(2)})×${late} + (${wNa[1].toFixed(2)})×${study} + (${wNa[2].toFixed(2)})×${sing}`;
+
+      $("naResult").innerHTML = naTrained
+        ? `Dự đoán của máy: <b style="color:var(--green)">${clamped.toFixed(2)} / 10</b> (Sai số: ${err.toFixed(2)} — Máy đã tự học đúng trọng số âm/dương!)`
+        : `Dự đoán của máy (chưa học): <b style="color:var(--red)">${clamped.toFixed(2)} / 10</b> (Thực tế: ${trueScore.toFixed(2)} — Sai lệch ${err.toFixed(2)} điểm!)`;
+    }
+
+    $("inLate").oninput = $("inStudy").oninput = $("inSing").oninput = renderNa;
+    $("btnTrainNa").onclick = () => {
+      if (trainTimer) clearInterval(trainTimer);
+      const target = [-0.2, 0.5, 0.3];
+      let step = 0;
+      trainTimer = setInterval(() => {
+        step++;
+        wNa = wNa.map((v, i) => v + (target[i] - v) * 0.25);
+        if (step >= 18) {
+          wNa = [...target];
+          naTrained = true;
+          clearInterval(trainTimer);
+        }
+        renderNa();
+      }, 45);
+    };
+    $("btnResetNa").onclick = () => {
+      if (trainTimer) clearInterval(trainTimer);
+      wNa = [0.1, 0.1, 0.1];
+      naTrained = false;
+      renderNa();
+    };
+
+    /* ---------------- TAB 2: GPU & VRAM CHECKER ---------------- */
+    let selectedGpu = 12;
+    let selectedMethod = 0;
+    const VRAM_DATA = [
+      {
+        name: "Full Fine-tuning (FP16)",
+        w: 14.0, g: 14.0, o: 56.0, a: 6.0, total: 90.0, saved: "0%",
+        note: "<b>Nguyên nhân quá tải:</b> Bộ tối ưu AdamW (56 GB) và Gradients (14 GB) chiếm tới 77.8% bộ nhớ! Ngay cả siêu card A100 80 GB đơn lẻ cũng không đủ."
+      },
+      {
+        name: "LoRA (FP16, 0.5% tham số học)",
+        w: 14.07, g: 0.07, o: 0.28, a: 6.0, total: 20.42, saved: "77.31%",
+        note: "<b>Vì sao giảm 99% tham số nhưng VRAM chỉ giảm 77%?</b> Vì LoRA xóa sạch ~99% AdamW & Gradients, nhưng vẫn phải giữ trọn trọng số gốc 14 GB + Activations 6 GB."
+      },
+      {
+        name: "QLoRA (4-bit NF4 + Double Quant)",
+        w: 3.68, g: 0.07, o: 0.28, a: 6.0, total: 10.03, saved: "88.85%",
+        note: "<b>Đột phá cho Doanh nghiệp SME:</b> QLoRA nén luôn trọng số gốc xuống 4-bit (chỉ còn 3.68 GB) ➜ tổng chỉ còn <b>10.03 GB</b>, chạy mượt trên RTX 3060 12 GB hoặc Colab T4 16 GB!"
+      }
+    ];
+
+    function renderVram() {
+      const m = VRAM_DATA[selectedMethod];
+      const ok = selectedGpu >= m.total;
+      const box = $("gpuStatus");
+      box.className = "status-box " + (ok ? "status-ok" : "status-bad");
+      box.innerHTML = ok
+        ? `<span>✔ CHẠY ĐƯỢC! (${m.name} cần ${m.total.toFixed(2)} GB ≤ GPU ${selectedGpu} GB)</span><span>Dư ${(selectedGpu - m.total).toFixed(2)} GB</span>`
+        : `<span>✖ TRÀN BỘ NHỚ (OOM)! (${m.name} cần ${m.total.toFixed(2)} GB > GPU ${selectedGpu} GB)</span><span>Thiếu ${(m.total - selectedGpu).toFixed(2)} GB</span>`;
+
+      const parts = [
+        ["Trọng số mô hình (Weights)", m.w, "#1e3a5f"],
+        ["Đạo hàm (Gradients)", m.g, "#0d9488"],
+        ["Bộ tối ưu AdamW FP32 (ngốn nhất)", m.o, "#dc2626"],
+        ["Kích hoạt trung gian (Activations)", m.a, "#d97706"]
+      ];
+      $("vramBreakdownBars").innerHTML = parts.map(([label, val, col]) => {
+        const pct = Math.max(1.5, (val / 90) * 100);
+        return `<div class="bar-wrap">
+          <div class="bar-head"><span>${label}</span><b>${val.toFixed(2)} GB</b></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${col}"></div></div>
+        </div>`;
+      }).join("");
+
+      $("vramExplain").innerHTML = m.note;
+    }
+
+    document.querySelectorAll("#gpuBtns .btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#gpuBtns .btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        selectedGpu = +b.dataset.gpu;
+        renderVram();
+      };
+    });
+    document.querySelectorAll("#methodBtns .btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#methodBtns .btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        selectedMethod = +b.dataset.m;
+        renderVram();
+      };
+    });
+
+    /* ---------------- TAB 3: LORA INTERACTIVE SIMULATOR ---------------- */
+    const DIMS = [256, 512, 1024, 2048, 4096];
+    const RANKS = [4, 8, 16, 32, 64];
+    let isMerged = false;
+
+    function renderLora() {
+      const d = DIMS[+$("slDim").value];
+      const r = RANKS[+$("slRank").value];
+      const full = d * d;
+      const lora = r * (d + d);
+      const red = (1 - lora / full) * 100;
+
+      $("outDim").textContent = `${d} × ${d}`;
+      $("outRank").textContent = `r = ${r}`;
+      $("kFull").textContent = fmt(full);
+      $("kLora").textContent = fmt(lora);
+      $("kRed").textContent = `${red.toFixed(2)}%`;
+
+      if (!isMerged) {
+        $("loraSvg").innerHTML = `
+          <rect x="105" y="196" width="110" height="30" rx="8" fill="#fff" stroke="#0f294a" stroke-width="1.6"/>
+          <text x="160" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#0f294a">Đầu vào x</text>
+          <line x1="135" y1="196" x2="78" y2="152" stroke="#1e3a5f" stroke-width="2"/>
+          <line x1="185" y1="196" x2="238" y2="168" stroke="#0d9488" stroke-width="2"/>
+          <rect x="16" y="84" width="124" height="68" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="78" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#0f294a">W₀ (Đóng băng)</text>
+          <text x="78" y="132" text-anchor="middle" font-size="11" fill="#475569">${fmt(full)} số giữ nguyên</text>
+          <rect x="176" y="132" width="128" height="36" rx="8" fill="#e6f7f5" stroke="#0d9488" stroke-width="2"/>
+          <text x="240" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="#0f294a">A (${r}×${d}) • Học</text>
+          <line x1="240" y1="132" x2="240" y2="114" stroke="#0d9488" stroke-width="2"/>
+          <rect x="176" y="78" width="128" height="36" rx="8" fill="#e6f7f5" stroke="#0d9488" stroke-width="2"/>
+          <text x="240" y="101" text-anchor="middle" font-size="12" font-weight="700" fill="#0f294a">B (${d}×${r}) • Học</text>
+          <line x1="78" y1="84" x2="145" y2="52" stroke="#2563eb" stroke-width="2"/>
+          <line x1="240" y1="78" x2="175" y2="52" stroke="#0d9488" stroke-width="2"/>
+          <circle cx="160" cy="46" r="15" fill="#fff" stroke="#0f294a" stroke-width="2"/>
+          <text x="160" y="51" text-anchor="middle" font-size="16" font-weight="800" fill="#0f294a">+</text>
+          <line x1="160" y1="31" x2="160" y2="18" stroke="#0f294a" stroke-width="2"/>
+          <text x="160" y="13" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f294a">Đầu ra: W₀x + (α/r)BAx</text>`;
+        $("loraModeNote").innerHTML =
+          `<b>Đang ở chế độ Huấn luyện:</b> Trọng số gốc W₀ (${fmt(full)} số) bị khóa cứng. Máy chỉ phải học 2 ma trận nhỏ A và B (${fmt(lora)} số — giảm <b>${red.toFixed(2)}%</b>).`;
+      } else {
+        $("loraSvg").innerHTML = `
+          <rect x="105" y="194" width="110" height="30" rx="8" fill="#fff" stroke="#0f294a" stroke-width="1.6"/>
+          <text x="160" y="214" text-anchor="middle" font-size="13" font-weight="700" fill="#0f294a">Đầu vào x</text>
+          <line x1="160" y1="194" x2="160" y2="154" stroke="#d97706" stroke-width="2.5"/>
+          <rect x="34" y="74" width="252" height="80" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2.5"/>
+          <text x="160" y="108" text-anchor="middle" font-size="14" font-weight="800" fill="#0f294a">W_deploy = W₀ + (α/r)·B·A</text>
+          <text x="160" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">✔ 0 độ trễ cộng thêm (Zero Latency)</text>
+          <line x1="160" y1="74" x2="160" y2="32" stroke="#d97706" stroke-width="2.5"/>
+          <text x="160" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#0f294a">Đầu ra: W_deploy · x</text>`;
+        $("loraModeNote").innerHTML =
+          `<b>Đang ở chế độ Triển khai thực tế:</b> Ta cộng thẳng nhánh LoRA vào W₀. Nhánh phụ biến mất hoàn toàn ➜ <b>tốc độ chạy thực tế nhanh y hệt mô hình gốc!</b>`;
+      }
+    }
+
+    $("slDim").oninput = $("slRank").oninput = renderLora;
+    $("modeTrain").onclick = () => {
+      isMerged = false;
+      $("modeTrain").classList.add("active");
+      $("modeMerge").classList.remove("active");
+      renderLora();
+    };
+    $("modeMerge").onclick = () => {
+      isMerged = true;
+      $("modeMerge").classList.add("active");
+      $("modeTrain").classList.remove("active");
+      renderLora();
+    };
+
+    /* ---------------- TAB 4: SYNTHETIC RANK BARS ---------------- */
+    const RANK_EXP = [
+      ["LoRA (r = 4 < r*)", "3.02% tham số • Quá nhỏ ➜ Underfitting (học không nổi)", 3.581031, "#dc2626", 95],
+      ["Full Fine-tuning", "100% tham số • Hội tụ tốt nhưng tốn toàn bộ tài nguyên", 0.011912, "#64748b", 38],
+      ["LoRA (r = 8 = r*)", "5.86% tham số • Đủ hạng nội tại ➜ Hội tụ rất sâu", 0.000339, "#0d9488", 12],
+      ["LoRA (r = 16 > r*)", "11.07% tham số • Hội tụ sâu nhất, ổn định nhất", 0.000249, "#2563eb", 9]
+    ];
+    $("rankBars").innerHTML = RANK_EXP.map(([name, desc, mse, col, pct]) => `
+      <div class="bar-wrap">
+        <div class="bar-head"><span><b>${name}</b> — ${desc}</span><b>Val MSE = ${mse.toFixed(6)}</b></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${col}"></div></div>
+      </div>`).join("");
+
+    /* ---------------- TAB 5: NAMECARD LOCAL DEMO ---------------- */
+    let curSample = 0;
+    let curCardMode = "qlora";
+
+    const SAMPLES = [
+      {
+        ocr: `CÔNG TY CỔ PHẦN CÔNG NGHỆ SAO VIỆT\nNGUYỄN MINH ANH\nTrưởng phòng Phát triển Kinh doanh\nHP: 0909 123 456 | Email: anh.nm@saoviet.vn\n123 Nguyễn Đình Chiểu, Q.3, TP.HCM`,
+        prompt: `Dưới đây là thông tin tôi trích xuất được:\n{\n  "ten": "Nguyễn Minh Anh",\n  "chuc_vu": "Trưởng phòng Phát triển Kinh doanh",\n  "cong_ty": "CÔNG TY CỔ PHẦN CÔNG NGHỆ SAO VIỆT",\n  "sdt": "0909 123 456",\n  "email": "anh.nm@saoviet.vn"\n}\n(Lưu ý: đôi khi bị dư chữ giải thích ngoài JSON!)`,
+        qlora: `{\n  "full_name": "Nguyễn Minh Anh",\n  "job_title": "Trưởng phòng Phát triển Kinh doanh",\n  "company": "Công ty Cổ phần Công nghệ Sao Việt",\n  "mobile": "0909123456",\n  "email": "anh.nm@saoviet.vn",\n  "address": "123 Nguyễn Đình Chiểu, Q.3, TP.HCM"\n}`,
+        notePrompt: "Với namecard đơn giản, Prompt thường làm khá tốt (~85%), nhưng thỉnh thoảng bị dính chữ dẫn chuyện bên ngoài làm lỗi parser JSON.",
+        noteQlora: "Sau khi fine-tune QLoRA, Qwen2.5-3B trả về <b>100% JSON thuần</b>, tự chuẩn hóa số điện thoại và đúng tên trường schema của hệ thống!"
+      },
+      {
+        ocr: `TRẦN QUỐC BẢO   Giám đốc Kỹ thuật\nCty TNHH Giải pháp Số Mekong\nM: 0912.888.999   E: bao.tran@mekong-tech.io\nTầng 8, Tòa nhà E-Town, Tân Bình, HCM`,
+        prompt: `{\n  "full_name": "TRẦN QUỐC BẢO Giám đốc Kỹ thuật",\n  "job_title": null,\n  "company": "Cty TNHH Giải pháp Số Mekong",\n  "mobile": "0912.888.999",\n  "email": "bao.tran@mekong-tech.io"\n}`,
+        qlora: `{\n  "full_name": "Trần Quốc Bảo",\n  "job_title": "Giám đốc Kỹ thuật",\n  "company": "Công ty TNHH Giải pháp Số Mekong",\n  "mobile": "0912888999",\n  "email": "bao.tran@mekong-tech.io",\n  "address": "Tầng 8, Tòa nhà E-Town, Tân Bình, TP.HCM"\n}`,
+        notePrompt: "Khi OCR gộp chung tên và chức danh trên cùng 1 dòng, Prompt thường rất hay <b>dính nhầm Chức vụ vào Họ tên</b> và bỏ sót Địa chỉ.",
+        noteQlora: "QLoRA đã học quy luật từ dữ liệu OCR thực tế của doanh nghiệp ➜ <b>tách chuẩn xác Họ tên và Chức vụ</b> dù text đầu vào bị dính dòng!"
+      },
+      {
+        ocr: `SAKURA LOGISTICS VIETNAM CO., LTD.\nLê Thị Thu Hà (Ms.) / Sales Manager\nTel: (028) 3822-1100 | Fax: (028) 3822-1101\nMobile: +84 988 777 666\nha.le@sakuralogistics.vn`,
+        prompt: `{\n  "full_name": "Lê Thị Thu Hà (Ms.)",\n  "job_title": "Sales Manager",\n  "company": "SAKURA LOGISTICS VIETNAM CO., LTD.",\n  "mobile": "(028) 3822-1100",\n  "email": "ha.le@sakuralogistics.vn"\n}`,
+        qlora: `{\n  "full_name": "Lê Thị Thu Hà",\n  "job_title": "Sales Manager",\n  "company": "Sakura Logistics Vietnam Co., Ltd.",\n  "mobile": "+84988777666",\n  "office_tel": "02838221100",\n  "fax": "02838221101",\n  "email": "ha.le@sakuralogistics.vn"\n}`,
+        notePrompt: "Gặp namecard song ngữ có 3 số (Tel / Fax / Mobile), Prompt thường rất hay <b>lấy nhầm số bàn (Tel) gán vào Mobile</b>.",
+        noteQlora: "Qwen2.5-3B + QLoRA phân biệt rành mạch <b>Mobile / Office Tel / Fax</b>, bỏ sạch tiền tố '(Ms.)' và chạy 100% Local bảo mật tuyệt đối!"
+      }
+    ];
+
+    function renderCardDemo() {
+      const s = SAMPLES[curSample];
+      $("ocrInput").textContent = s.ocr;
+      $("jsonOutput").textContent = curCardMode === "qlora" ? s.qlora : s.prompt;
+      $("jsonOutput").style.color = curCardMode === "qlora" ? "#5eead4" : "#fde68a";
+      $("demoVerdict").className = "callout " + (curCardMode === "qlora" ? "" : "amber");
+      $("demoVerdict").innerHTML = curCardMode === "qlora" ? s.noteQlora : s.notePrompt;
+    }
+
+    document.querySelectorAll("#cardSamples .btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#cardSamples .btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        curSample = +b.dataset.s;
+        renderCardDemo();
+      };
+    });
+    document.querySelectorAll("#cardModes .btn").forEach((b) => {
+      b.onclick = () => {
+        document.querySelectorAll("#cardModes .btn").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        curCardMode = b.dataset.cm;
+        renderCardDemo();
+      };
+    });
+
+    /* Initial render */
+    renderNa();
+    renderVram();
+    renderLora();
+    renderCardDemo();
+  </script>
+</body>
+</html>
