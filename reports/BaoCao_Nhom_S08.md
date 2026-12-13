@@ -1,6 +1,6 @@
 # BÁO CÁO NGHIÊN CỨU KHOA HỌC
 **HỌC PHẦN: TRÍ TUỆ NHÂN TẠO (ARTIFICIAL INTELLIGENCE)**  
-**TRƯỜNG ĐẠI HỌC KINH TẾ TP. HỒ CHÍ MINH (UEH)**
+**ĐẠI HỌC KINH TẾ TP. HỒ CHÍ MINH (UEH)**
 
 ---
 

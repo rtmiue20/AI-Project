@@ -43,8 +43,8 @@
     "bits_per_param": 4.127,
     "compression_vs_fp16": 3.88,
     "compression_vs_fp32": 7.75,
-    "mse": 3.3903447729244363e-06,
-    "rmse": 0.0018412888890460498,
+    "mse": 3.390344545550761e-06,
+    "rmse": 0.001841288827302974,
     "cosine_similarity": 0.99577
   },
   "nf4_vs_int4_rmse_reduction_pct": 8.33,
